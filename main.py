@@ -17,24 +17,28 @@ client= genai.Client(api_key=api_key,http_options=types.HttpOptions(timeout=30_0
 fastapi = FastAPI()#Get FastAPI obj
 database.create_table() #Createe table in DB
 
-class Feedback(BaseModel):
+class Review(BaseModel):
     text: str
 
 class Sentiment(BaseModel):
     label: str
     rating: int
 
+class SavedSentiment(Sentiment):
+    id: int
+    text: str
+
 @fastapi.get("/test")
 def index():
     return {"message":"Hello World"}
 
 @fastapi.post("/feedback")
-def feedback(feedback:Feedback):
+def feedback(review:Review):
     start = time.perf_counter()
     response = client.models.generate_content(
         model="gemini-3.5-flash-lite",
         contents="Here i am attaching review give the rating between 1(very Bad) to 10(Very Good) and label must be positive,negative or neutral"
-                 f"Review:{feedback.text}",
+                 f"Review:{review.text}",
         config=types.GenerateContentConfig(
             response_mime_type="application/json",
             response_schema=Sentiment
@@ -45,9 +49,22 @@ def feedback(feedback:Feedback):
     result = [
         {
             "label": parsed_response.label,
-            "text": feedback.text,
+            "text": review.text,
             "score": parsed_response.rating
         }
     ]
     database.save_review(result)
     return parsed_response
+
+@fastapi.get("/feedback", response_model=list[SavedSentiment])
+def get_sentiment() -> list[SavedSentiment]:
+    rows = database.load_review()
+    return [
+        SavedSentiment(
+            id=row["id"],
+            label=row["label"],
+            text=row["text"],
+            rating=row["score"],
+        )
+        for row in rows
+    ]

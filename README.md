@@ -22,7 +22,7 @@ Create a `.env` file in the project root and set the API key:
 GEMINI_API_KEY=your_gemini_api_key
 ```
 
-The application currently reads the Gemini API key from ``.
+The application reads the Gemini API key from `GEMINI_API_KEY`.
 
 ## Run the API
 
@@ -62,11 +62,25 @@ The response contains a sentiment label and a rating from 1 (very bad) to 10 (ve
 {"label":"positive","rating":9}
 ```
 
-Each submitted review is also inserted into `feedback.db` in the current working directory. The SQLite `review` table stores an auto-incremented `id`, the `label`, original feedback `text`, and numeric `score`. There is currently no endpoint for listing saved reviews.
+Each submitted review is also inserted into `feedback.db` in the current working directory. The SQLite `review` table stores an auto-incremented `id`, the `label`, original feedback `text`, and numeric `score`.
+
+### `GET /feedback`
+
+Returns all saved reviews in ID order. Each item includes the review ID, sentiment label, original text, and rating:
+
+```json
+[
+  {
+    "label": "positive",
+    "rating": 9,
+    "id": 1,
+    "text": "The support team was quick and helpful."
+  }
+]
+```
 
 ## Project files
 
 - `main.py` — FastAPI application and Gemini request handling
 - `database.py` — SQLite table creation and review persistence
-- `src/feedback_analyzer/` — Python package
 - `pyproject.toml` — Project metadata and dependencies

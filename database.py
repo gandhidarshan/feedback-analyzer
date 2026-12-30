@@ -21,3 +21,13 @@ def save_review(results):
     conn.commit()
     conn.close()
 
+def load_review():
+    conn = sqlite3.connect(DB_FILE)
+    conn.row_factory = sqlite3.Row
+    try:
+        rows = conn.execute(
+            "select id, label, text, score from review order by id"
+        ).fetchall()
+        return [dict(row) for row in rows]
+    finally:
+        conn.close()
